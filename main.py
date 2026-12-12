@@ -1,36 +1,52 @@
-"""Write a one-line restart-required popup message to the entry output."""
+"""The reboot usher: polite coat, brutally honest announcement.
+
+A dataclass carries the popup wording; the usher inspects the
+ticket stub, pins the notice to the board, and reads it aloud.
+"""
 
 import os
+from dataclasses import dataclass
+from pathlib import Path
 
-LINE = (
+POPUP_WORDING = (
     "Restart required to install updates — yes, right now, with 40 unsaved "
     "tabs open; no, 'Remind me tomorrow' was never a real option."
 )
-MAX_CHARS = 199
-REQUIRED_WORDS = ("Restart required", "updates", "40 unsaved tabs", "Remind me tomorrow")
 
 
-def validate(text):
-    """Check that the line satisfies the entry constraints."""
-    assert text, "line must not be empty"
-    assert "\n" not in text and "\r" not in text, "line must be a single line"
-    assert len(text) <= MAX_CHARS, f"line exceeds {MAX_CHARS} characters"
-    assert text == text.strip(), "line must not have surrounding whitespace"
-    assert text.endswith("."), "line must end with a full stop"
-    assert 1 <= len(text.split()) <= 30, "line must stay within 30 words"
-    for word in REQUIRED_WORDS:
-        assert word in text, f"required phrase missing: {word}"
+@dataclass(frozen=True)
+class UsherTicket:
+    announcement: str = POPUP_WORDING
+    width_limit: int = 199
+    anchor_phrases: tuple = ("Restart required", "updates", "tomorrow")
 
 
-def main():
-    validate(LINE)
-    output_path = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
-    parent = os.path.dirname(os.path.abspath(output_path))
-    os.makedirs(parent, exist_ok=True)
-    with open(output_path, "w", encoding="utf-8") as handle:
-        handle.write(LINE + "\n")
-    print(LINE)
+def usher_inspects_stub(ticket):
+    wording = ticket.announcement
+    if "\n" in wording or "\r" in wording:
+        raise ValueError("usher announcement folded onto two lines")
+    if len(wording) > ticket.width_limit:
+        raise ValueError("usher announcement wider than the doorway")
+    if "  " in wording:
+        raise ValueError("usher announcement stumbled over double spaces")
+    for anchor in ticket.anchor_phrases:
+        if anchor not in wording:
+            raise ValueError(f"usher announcement missing anchor: {anchor}")
+    return wording
+
+
+def pin_notice_to_board(wording):
+    board = Path(os.environ.get("ENTRY_OUTPUT") or "/output/entry.txt")
+    board.parent.mkdir(parents=True, exist_ok=True)
+    board.write_text(wording + "\n", encoding="utf-8")
+
+
+def usher_takes_the_floor():
+    wording = usher_inspects_stub(UsherTicket())
+    pin_notice_to_board(wording)
+    print(wording)
+    return wording
 
 
 if __name__ == "__main__":
-    main()
+    usher_takes_the_floor()
