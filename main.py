@@ -9,6 +9,8 @@ import os
 LINE = "Restart required to install updates — yes, right now, with 40 unsaved tabs open; no, 'Remind me tomorrow' was never a real option."
 MAX_CHARS = 199
 # No separate word limit for this bounty; character limit applies.
+# The 40 unsaved tabs are the whole premise; guard them.
+REQUIRED_WORDS = ("Restart required", "40 unsaved tabs")
 
 
 def validate(line: str) -> str:
@@ -18,6 +20,8 @@ def validate(line: str) -> str:
     assert "\n" not in cleaned and "\r" not in cleaned, "entry must be a single line"
     assert len(cleaned) <= MAX_CHARS, f"{len(cleaned)} chars exceeds {MAX_CHARS}"
     # Character count above is the binding constraint here.
+    for word in REQUIRED_WORDS:
+        assert word in cleaned, f"popup must mention {word}"
     return cleaned
 
 
