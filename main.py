@@ -1,39 +1,35 @@
-"""One-liner entry for make.fun: Restart Required to Update: The Honest One.
+"""Write a one-line restart-required popup message to the entry output."""
 
-The entry is deliberately kept as one exact line. ``validate`` guards the
-bounty limits before anything is written, so a careless edit fails loudly
-instead of producing an over-length submission.
-"""
 import os
 
-LINE = "Restart required to install updates — yes, right now, with 40 unsaved tabs open; no, 'Remind me tomorrow' was never a real option."
+LINE = (
+    "Restart required to install updates — yes, right now, with 40 unsaved "
+    "tabs open; no, 'Remind me tomorrow' was never a real option."
+)
 MAX_CHARS = 199
-# No separate word limit for this bounty; character limit applies.
-# The 40 unsaved tabs are the whole premise; guard them.
-REQUIRED_WORDS = ("Restart required", "40 unsaved tabs")
+REQUIRED_WORDS = ("Restart required", "updates", "40 unsaved tabs", "Remind me tomorrow")
 
 
-def validate(line: str) -> str:
-    """Return the trimmed line, raising if it breaks any bounty rule."""
-    cleaned = line.strip()
-    assert cleaned, "entry must not be empty"
-    assert "\n" not in cleaned and "\r" not in cleaned, "entry must be a single line"
-    assert len(cleaned) <= MAX_CHARS, f"{len(cleaned)} chars exceeds {MAX_CHARS}"
-    # Character count above is the binding constraint here.
+def validate(text):
+    """Check that the line satisfies the entry constraints."""
+    assert text, "line must not be empty"
+    assert "\n" not in text and "\r" not in text, "line must be a single line"
+    assert len(text) <= MAX_CHARS, f"line exceeds {MAX_CHARS} characters"
+    assert text == text.strip(), "line must not have surrounding whitespace"
+    assert text.endswith("."), "line must end with a full stop"
+    assert 1 <= len(text.split()) <= 30, "line must stay within 30 words"
     for word in REQUIRED_WORDS:
-        assert word in cleaned, f"popup must mention {word}"
-    return cleaned
+        assert word in text, f"required phrase missing: {word}"
 
 
-def main() -> None:
-    line = validate(LINE)
-    out = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
-    parent = os.path.dirname(out)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(line + "\n")
-    print(line)
+def main():
+    validate(LINE)
+    output_path = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
+    parent = os.path.dirname(os.path.abspath(output_path))
+    os.makedirs(parent, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as handle:
+        handle.write(LINE + "\n")
+    print(LINE)
 
 
 if __name__ == "__main__":
